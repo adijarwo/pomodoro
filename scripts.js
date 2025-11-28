@@ -5,10 +5,37 @@ const timeOptionsElement = document.querySelector("#time-options");
 const sessionElement = document.querySelector(".session");
 const totalSessionElement = document.querySelector("#total-sessions-options");
 const timeModeElement = document.querySelector(".time-mode");
-const notificationSound = document.querySelector("#notification");
+const notificationSound = document.querySelector("#notification"); // <audio id="notification">
 const circleElement = document.querySelector(".circle-only");
 
-// Start Timer Interaction Fix (Mobile Support)
+// === PERBAIKAN UTAMA: UNLOCK AUDIO DI HP (Android + iPhone) ===
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+function unlockAudio() {
+    // Resume AudioContext kalau masih suspended (khususnya iOS)
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    // Putar sebentar lalu pause → ini yang "membuka" izin autoplay
+    notificationSound.play()
+        .then(() => {
+            notificationSound.pause();
+            notificationSound.currentTime = 0;
+        })
+        .catch(e => console.log("Audio unlock gagal (masih menunggu interaksi):", e));
+
+    // Hapus listener biar tidak dipanggil berkali-kali
+    document.removeEventListener("touchstart", unlockAudio);
+    document.removeEventListener("click", unlockAudio);
+}
+
+// User cukup sentuh/klik sekali di mana saja → audio langsung ter-unlock selamanya
+document.addEventListener("touchstart", unlockAudio, { once: true });
+document.addEventListener("click", unlockAudio, { once: true });
+// === AKHIR PERBAIKAN AUDIO ===
+
+// Start Timer Interaction Fix (untuk Notification API)
 document.addEventListener("click", () => {
     if (Notification.permission !== "granted") {
         Notification.requestPermission();
@@ -57,38 +84,41 @@ function reset() {
 }
 
 function startTimerSetup() {
-    const timeValue = timeOptionsElement.value;
-    let workValueInSeconds = (timeValue.endsWith("s")) ?
-        parseInt(timeValue) :
-        parseInt(timeValue) * 60;
-
-    workTime = workValueInSeconds;
+    const val = timeOptionsElement.value;
+    workTime = val.endsWith("s") ? parseInt(val) : parseInt(val) * 60;
     breakTime = Math.max(5, Math.floor(workTime / 5));
     longBreakTime = Math.max(10, Math.floor(workTime * 0.4));
 
-    totalSessions = parseInt(totalSessionElement.value);
+    // Ambil nilai terbaru dari dropdown sesi
+    totalSessions = parseInt(totalSessionElement.value) || 4;
+
+    // Reset semua ke awal
     currentSession = 1;
     breakActive = false;
-
     totalTime = workTime;
     timeLeft = totalTime;
 
-    timerActive = false;
-    timerId = null;
+    // LANGSUNG UPDATE TAMPILAN & LINGKARAN
+    updateTimerShow();
+    updateSessionShow();
+    setCirclePercent(100); // biar lingkaran langsung penuh lagi
+    
+    startButtonElement.disabled = false;
+    startButtonElement.textContent = "Start";
 }
 
 function updateSessionShow() {
-    const mode = breakActive ? 
-        (currentSession < totalSessions ? "Break" : "Long Break") : 
+    const mode = breakActive ?
+        (currentSession < totalSessions ? "Break" : "Long Break") :
         "Working";
     timeModeElement.innerText = mode;
     sessionElement.innerText = `${currentSession}/${totalSessions}`;
 }
 
 function setCirclePercent(percent) {
-    const circlePerimeter = 565.49;
-    const dashOffset = circlePerimeter - (circlePerimeter * percent) / 100;
-    circleElement.style.setProperty("--dash-offset", dashOffset);
+    const circumference = 2 * Math.PI * 90; // 565.4866776461628
+    const offset = circumference * (1 - percent / 100);
+    circleElement.style.setProperty("--dash-offset", offset + "px");
 }
 
 function updateTimerShow() {
@@ -101,39 +131,56 @@ function updateTimerShow() {
 }
 
 function nextSession() {
-    breakActive = !breakActive;
     if (!breakActive) currentSession++;
 
     if (currentSession > totalSessions) {
-        reset();
+        pause();
+        timeModeElement.textContent = "Finished!";
+        sessionElement.textContent = "Complete!";
+        timerElement.textContent = "00:00";
+        setCirclePercent(100);
+        startButtonElement.disabled = true;
+        startButtonElement.textContent = "Done";
+        showNotification("Selesai!", `Kamu telah menyelesaikan ${totalSessions} sesi!`);
+        notificationSound.currentTime = 0;
+        notificationSound.play().catch(() => {});
         return;
     }
 
-    totalTime = breakActive ?
-        (currentSession < totalSessions ? breakTime : longBreakTime) :
-        workTime;
+    breakActive = !breakActive;
+
+    totalTime = breakActive
+        ? (currentSession <= totalSessions ? breakTime : longBreakTime)
+        : workTime;
 
     timeLeft = totalTime;
 
-    showNotification(
-        breakActive ? "Good Work!" : "Keep going!",
-        breakActive ? "Take a short break!" : "Time to work again!"
-    );
+    if (breakActive) {
+        timeModeElement.textContent = (currentSession <= totalSessions) ? "Break" : "Long Break";
+    } else {
+        timeModeElement.textContent = "Working";
+    }
+
+    updateTimerShow();
+    updateSessionShow();
+
+    // OTOMATIS JALAN LAGI
+    startTimestamp = Date.now();
 }
 
 function showNotification(title, body) {
     if (Notification.permission === "granted") {
-        const notification = new Notification(title, { body });
-        setTimeout(() => notification.close(), 4000);
+        const notif = new Notification(title, { body });
+        setTimeout(() => notif.close(), 5000);
     }
 }
 
+// PERBAIKAN: play() sekarang pasti berhasil karena sudah di-unlock
 function finishSession() {
-    notificationSound.play().catch(() =>
-        console.warn("Audio playback blocked until user interacts")
-    );
-    nextSession();
-    update();
+    notificationSound.currentTime = 0;
+    notificationSound.play().catch(() => {});
+
+    nextSession(); // ini yang nentuin apakah lanjut atau stop total
 }
 
 function updateTimer() {
@@ -142,6 +189,7 @@ function updateTimer() {
 
     if (timeLeft <= 0) {
         clearInterval(timerId);
+        timerId = null;
         finishSession();
         return;
     }
@@ -155,7 +203,9 @@ function update() {
 }
 
 function start() {
-    if (!timerActive) startTimestamp = Date.now();
+    if (!timerActive) {
+        startTimestamp = Date.now() - (totalTime - timeLeft) * 1000; // lanjut dari pause
+    }
     timerActive = true;
     startButtonElement.innerText = "Pause";
     timerId = setInterval(updateTimer, 1000);
@@ -164,8 +214,12 @@ function start() {
 function pause() {
     timerActive = false;
     startButtonElement.innerText = "Start";
-    clearInterval(timerId);
+    if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+    }
 }
 
+// Inisialisasi pertama kali
 startTimerSetup();
 update();
