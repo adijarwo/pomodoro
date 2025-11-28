@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="stopwatch.png">
+    <title>Pomodoro</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Font Awesome for social icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- Welcome overlay: shown on initial page load -->
+    <div class="welcome-overlay" id="welcome">
+        <div class="welcome-card">
+            <h1>Ayo Belajar Cok!</h1>
+            <p>Tidak ada kata terlambat selagi mau belajar.</p>
+            <button id="start-now">Belajar Sekarang</button>
+        </div>
+    </div>
+    <div class="top-bar"> 
+        <span class="icon-cog" id="toggle-sett" title="Settings" aria-label="Settings">
+            <!-- Inline clock SVG (keeps toggle functionality) -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" role="img" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+            </svg>
+        </span>
+        <span id="sett-text">Settings</span>
+        <div id = "drop-content">
+            <div class = "select-options">
+                <label for="time-options">Time Options</label>
+                <p></p>
+                <select id="time-options" name="work-options" onchange="reset()">
+                    <option value="5s" selected>5 seconds</option>
+                    <option value="25">25 minutes</option>
+                    <option value="40">40 minutes</option>
+                </select>
+                <p></p>
+                <label for="total-sessions-options">Sessions</label>
+                <p></p>
+                <select id="total-sessions-options" name="number-session" onchange="reset()">
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                </select>
+            </div>
+
+            <!-- Social links inside settings dropdown -->
+            <div class="social-links settings-socials">
+                <a href="https://facebook.com/nugroho.ri.37" target="_blank" title="Facebook" class="social-icon" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/ynnn_dii/" target="_blank" title="Instagram" class="social-icon" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="https://www.youtube.com/@adiryansujarwo2225" target="_blank" title="YouTube" class="social-icon" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="http://linkedin.com/in/adi-ryan-sujarwo-9a9778299/" target="_blank" title="LinkedIn" class="social-icon" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://www.tiktok.com/@larasaticassavacake" target="_blank" title="TikTok" class="social-icon" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+            </div>
+
+        </div>
+        
+    </div>
+    
+    <div class="main">
+        <audio id="notification" src="notifah.mp3" preload="auto"></audio>
+        <div class="session">1/4</div>
+
+        <div class="timer-container">
+            <div class="study-image">
+                <img src="study.png" alt="Study" />
+            </div>
+            <div class="circle">
+                <svg width="200" height="200" class="circle-container">
+                    <circle class="background-circle" r="90" cx="100" cy="100"></circle>
+                    <circle class="circle-only" r="90" cx="100" cy="100"></circle>
+                </svg>
+                    <div class="timer">00:00</div>
+            </div>     
+        </div>
+          
+        <div class="time-mode">Pomodoro Timer</div>
+
+        <div>
+        <button class="start-button">Start</button>
+        <button class="reset-button">Reset</button>
+        </div>
+    </div>
+
+    
+
+    <script src="scripts.js"></script>
+</body>
+
+</html>
